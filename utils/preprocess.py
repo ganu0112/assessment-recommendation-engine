@@ -1,11 +1,16 @@
 import pandas as pd
 
 def load_and_prepare_data(path):
-    df = pd.read_csv(path)
-    df["combined_text"] = (
-    df["core_skills"].fillna("") + " " +
-    df["optional_skills"].fillna("") + " " +
-    df["job_roles"] + " " +
-    df["seniority"]
-)
+    df = pd.read_excel(path, engine="openpyxl")
+
+    # Normalize column names
+    df.columns = (
+        df.columns
+        .str.strip()
+        .str.lower()
+    )
+
+    # Use query text for matching
+    df["combined_text"] = df["query"].fillna("")
+
     return df

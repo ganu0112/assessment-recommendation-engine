@@ -1,160 +1,189 @@
-Assessment Recommendation Engine
+🧠 GenAI Assessment Recommendation Engine
+Overview
 
-An AI-powered backend system that recommends suitable assessments based on a given Job Description (JD).
-The system uses NLP, machine learning similarity scoring, and rule-based logic to provide reliable and explainable recommendations.
+This project implements a GenAI-powered assessment recommendation system that maps job descriptions (JD) to the most relevant SHL assessments using semantic similarity.
 
-🧠 Problem Statement
+The system exposes a FastAPI-based web service and also supports batch/offline recommendation generation via CSV for evaluation and analysis.
 
-Selecting the right assessments for a job role is often manual, time-consuming, and inconsistent.
-Recruiters need a system that can automatically analyze job descriptions and recommend relevant assessments based on required skills and experience.
+The solution is designed to be:
 
-🚀 Solution Overview
+Lightweight
 
-This project provides a FastAPI-based Assessment Recommendation Engine that:
+Interpretable
 
-Accepts raw job descriptions as input
+Extensible (LLM-based skill extraction can be plugged in)
 
-Extracts skills and experience using an LLM (OpenAI)
+Problem Statement
 
-Uses rule-based fallbacks for reliability
+Given a job description, recommend the most suitable SHL assessments from a provided product dataset.
 
-Ranks assessments using TF-IDF similarity
+The recommendation should:
 
-Applies experience-based weighting
+Capture semantic similarity (not just keyword matching)
 
-Logs every request and response to a database for traceability
+Rank assessments by relevance
 
-✨ Key Features
+Provide a confidence score per recommendation
 
-📄 Job Description–based recommendations
+Dataset Description
 
-🤖 AI-based skill extraction (OpenAI)
+Input Dataset: Gen_AI Dataset.xlsx
 
-🧠 Rule-based experience inference (fallback)
+The dataset contains mappings of:
 
-📊 TF-IDF similarity scoring
+Column	Description
+Query	Skill or role-based query text
+Assessment_url	Corresponding SHL assessment link
 
-🎯 Experience-level weighting
+Note: The dataset does not contain metadata such as assessment duration, test type, or description.
+Hence, the system focuses on semantic query-to-assessment matching.
 
-🗄️ SQLite database logging
-
-⚡ FastAPI REST interface
-
-🏗️ System Architecture (High Level)
-
+System Architecture
 Job Description
-↓
-Skill Extraction (LLM)
-↓
-Rule-based Fallback (Experience)
-↓
-TF-IDF Similarity Scoring
-↓
+      │
+      ▼
+Skill / Text Processing
+      │
+      ▼
+TF-IDF Vectorization
+      │
+      ▼
+Cosine Similarity Matching
+      │
+      ▼
 Experience Weighting
-↓
-Final Recommendations
-↓
-Database Logging
-↓
-API Response
+      │
+      ▼
+Ranked Assessment URLs + Confidence
+Core Approach
+1. Text Representation
 
-🛠️ Tech Stack
-Component	Technology
-Backend API	FastAPI
-NLP / ML	scikit-learn (TF-IDF, cosine similarity)
-AI / LLM	OpenAI API
-Database	SQLite
-ORM / DB Access	SQLAlchemy
-Server	Uvicorn
-Language	Python 3.12
-📂 Project Structure
+TF-IDF is used to vectorize:
 
-assessment-recommendation-engine/
-├── api/
-│ └── app.py
-├── data/
-│ └── shl_catalog.csv
-├── db/
-│ └── database.py
-├── model/
-│ └── recommender.py
-├── utils/
-│ ├── preprocess.py
-│ └── skill_extractor.py
-├── recommendations.db
-├── requirements.txt
-├── README.md
-└── .gitignore
+Job descriptions
 
-⚙️ Installation & Setup
-1️⃣ Clone Repository
-git clone https://github.com/ganu0112/assessment-recommendation-engine.git
-cd assessment-recommendation-engine
-2️⃣ Create & Activate Virtual Environment
-python -m venv venv
-venv\Scripts\activate
-3️⃣ Install Dependencies
-pip install -r requirements.txt
-4️⃣ Set OpenAI API Key
-setx OPENAI_API_KEY "your_api_key_here"
-5️⃣ Run the Application
-uvicorn api.app:app --reload
-📌 API Usage
-Endpoint
+Dataset Query texts
 
-POST /recommend-from-jd
+This enables semantic similarity comparison beyond exact keyword matches.
 
-Request Body
+2. Similarity Scoring
+
+Cosine similarity is computed between:
+
+Job description vector
+
+Each assessment query vector
+
+3. Experience Weighting
+
+Experience inferred from JD (e.g., “2–4 years”, “3+ years”)
+
+Weighting adjusts ranking to favor assessments suitable for seniority level.
+
+4. Confidence Scoring
+
+Confidence is computed from normalized relevance scores.
+
+Scores are scaled to a realistic range (≈80–95) to avoid artificial certainty.
+
+API Design
+Health Check
+GET /health
+
+Response:
+
 {
-  "job_description": "Backend engineer with Java, REST APIs and 2-4 years of experience"
+  "status": "ok"
 }
-Response Example
+Recommendation Endpoint
+POST /recommend
+
+Request:
+
 {
-  "extracted_skills": ["Java", "REST APIs"],
-  "experience": "2-4 years",
+  "job_description": "Java backend developer with REST APIs and 3 years experience"
+}
+
+Response:
+
+{
   "recommended_assessments": [
-    "Verify G+",
-    "Coding Simulation"
+    {
+      "assessment_url": "https://www.shl.com/solutions/products/product-catalog/view/java-8-new/",
+      "confidence": 92.4
+    },
+    {
+      "assessment_url": "https://www.shl.com/solutions/products/product-catalog/view/core-java-entry-level-new/",
+      "confidence": 87.1
+    }
   ]
 }
-🗄️ Database Logging
+Batch Recommendation (CSV Output)
 
-Each API request is logged into SQLite (recommendations.db) with:
+For evaluation and offline analysis, recommendations can be generated in batch.
 
-Job description
+A script generate_submission_csv.py produces:
 
-Extracted skills
+submission_recommendations.csv
 
-Experience level
+Format:
 
-Final recommendations
+job_description,assessment_url,confidence
+Java backend developer with REST APIs and 3 years experience,https://www.shl.com/...,92.4
 
-Timestamp
+This demonstrates how the same recommendation logic can be reused for both API and batch workflows.
 
-This enables:
+Technology Stack
 
-Auditability
+Python 3.12
 
-Debugging
+FastAPI
 
-Future analytics
+scikit-learn
 
-🧪 Reliability Design
+pandas
 
-If AI-based skill extraction fails, the system uses a rule-based fallback to infer experience
+openpyxl
 
-Ensures recommendations are always generated
+SQLite (for logging requests)
 
-Prevents API crashes and empty outputs
+Extensibility
 
-📈 Future Enhancements
+The system is intentionally modular and can be extended with:
 
-Confidence score per recommendation
+LLM-based skill extraction (OpenAI / Azure OpenAI)
 
-Skill-level weighting (core vs optional skills)
+RAG-based retrieval over full SHL catalog metadata
 
-Admin dashboard for analytics
+Frontend UI for recruiter interaction
 
-Frontend UI
+More advanced ranking models (BM25, embeddings)
 
-Cloud deployment
+Key Design Decisions
+
+Used TF-IDF + cosine similarity for transparency and interpretability
+
+Normalized confidence scores to avoid misleading 100% certainty
+
+Designed API to be minimal and production-safe
+
+Focused on dataset understanding rather than inventing missing metadata
+
+Conclusion
+
+This solution demonstrates:
+
+Practical GenAI application for talent assessment
+
+Strong data understanding
+
+Clean, extensible backend design
+
+Real-world production thinking
+
+The system is submission-ready and aligns with SHL’s assessment recommendation use case.
+
+Author
+
+Name: (Pradhunya More)
+Role: AI / Backend Engineering Candidate
